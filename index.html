@@ -1,4 +1,4 @@
-
+indexx
 <!DOCTYPE html>
 <html>
 
@@ -430,8 +430,40 @@
             
             // viết lời nhắn
             function getLetterContent() {
-                return window.settings?.letterContent || `Ờm, tớ... thích cậu. Thực ra, từ hồi lớp 10 rồi. Nhưng .. lúc đó chưa biết cậu là ai ý, với cả tớ khá nhát người lạ (tự ti chút à). Nên là tớ cũng mới chỉ làm quen được tổ 2 (Bá Thịnh nữa), mà cũng hay nhìn cậu(xin lỗi vì nhìn trộm😉). Nhưng giờ khác rồi nhỉ, chúng mình cũng cởi mở nhiều hơn, hiểu biết về nhau nhiều hơn và tớ cũng có thể mạnh dạn và nói "Tớ thích cậu, cho tớ cơ hội làm bạn trai của cậu nhé!"`;
+                return window.settings?.letterContent || [
+                    {
+                        type: "center-title",
+                        text: "Yêu đơn phương:"
+                    },
+                    {
+                        type: "center-poem",
+                        text: `Nhắm mắt thì thấy nhớ
+            Mở mắt lại phải chờ
+            Nâng niu sợ tình vỡ
+            Nhận lại toàn thờ ơ.`
+                    },
+                    {
+                        type: "normal",
+                        text: `Ờm, Châu à.
+
+            Thực ra thì tớ cũng thích cậu từ khá lâu rồi.
+            Cũng được 2 năm rồi, nhưng tớ lại sợ… sợ cậu từ chối,
+            sợ rằng chúng ta sẽ không nói chuyện với nhau nữa,
+            vì lúc đó chúng ta còn chưa quen biết gì nhau cả.
+
+            Nhưng giờ thì khác rồi nhỉ,
+            chúng ta cởi mở hơn,
+            hiểu nhau hơn.
+
+            Và tớ cũng có thể tự tin để thổ lộ với cậu rằng:`
+                    },
+                    {
+                        type: "center-bold",
+                        text: "“Tớ thích cậu, cho tớ cơ hội ở bên cậu nhé! 🌹”"
+                    }
+                ];
             }
+
             
             function getLetterSignature() {
                 return window.settings?.letterSignature || "from: BN";
@@ -476,40 +508,89 @@
                 }, 100);
             }
 
+            function buildLetterSkeleton(container, blocks) {
+                container.innerHTML = "";
+                blocks.forEach((block, index) => {
+                    let el = document.createElement("div");
+                    el.setAttribute("data-block", index);
+
+                    if (block.type === "center-title") {
+                        el.style.textAlign = "center";
+                        el.style.fontWeight = "bold";
+                        el.style.marginBottom = "8px";
+                    }
+
+                    if (block.type === "center-poem") {
+                        el.style.textAlign = "center";
+                        el.style.fontStyle = "italic";
+                        el.style.lineHeight = "1.8";
+                        el.style.marginBottom = "16px";
+                    }
+
+                    if (block.type === "center-bold") {
+                        el.style.textAlign = "center";
+                        el.style.fontWeight = "bold";
+                        el.style.marginTop = "16px";
+                    }
+
+                    el.innerHTML = ""; // CHƯA CÓ CHỮ
+                    container.appendChild(el);
+                });
+            }
+
+
+            let blockIndex = 0;
+            let charIndex = 0;
+
             function textCharLetterContent() {
-                const textLetterContent = document.querySelector('.contentLetter');
-                if (!textLetterContent) return;
-                
-                const content = getLetterContent();
-                if (indexTextContent < content.length) {
-                    textLetterContent.textContent += content[indexTextContent];
-                    indexTextContent++;
-                    // Tự động scroll đến phần đang được gõ
-                    textLetterContent.scrollTop = textLetterContent.scrollHeight;
-                    // Delay cố định 50ms cho mỗi ký tự để tốc độ đồng đều
-                    timoutTextLetterContent = setTimeout(textCharLetterContent, 50);
+                const container = document.querySelector('.contentLetter');
+                if (!container) return;
+
+                const blocks = getLetterContent();
+                const currentBlock = blocks[blockIndex];
+                const currentEl = container.querySelector(`[data-block="${blockIndex}"]`);
+
+                if (!currentBlock || !currentEl) return;
+
+                if (charIndex < currentBlock.text.length) {
+                    const char = currentBlock.text[charIndex];
+                    currentEl.innerHTML += char === "\n" ? "<br>" : char;
+                    charIndex++;
+                    container.scrollTop = container.scrollHeight;
+                    timoutTextLetterContent = setTimeout(textCharLetterContent, 40);
                 } else {
-                    clearTimeout(timoutTextLetterContent);
-                    // Scroll đến cuối cùng khi hết thư
-                    textLetterContent.scrollTop = textLetterContent.scrollHeight;
-                    
-                    // Cập nhật chữ ký
-                    const signatureElement = document.querySelector('.signature');
-                    if (signatureElement) {
-                        signatureElement.innerHTML = '<br>' + getLetterSignature();
+                    // XONG block hiện tại → sang block tiếp
+                    blockIndex++;
+                    charIndex = 0;
+
+                    if (blockIndex < blocks.length) {
+                        timoutTextLetterContent = setTimeout(textCharLetterContent, 300);
+                    } else {
+                        // XONG HẾT
+                        const signatureElement = document.querySelector('.signature');
+                        if (signatureElement) {
+                            signatureElement.innerHTML = '<br>' + getLetterSignature();
+                        }
                     }
                 }
             }
 
+
             function funcTimeoutLetterContent() {
-                const textLetterContent = document.querySelector('.contentLetter');
-                if (!textLetterContent) return;
-                
-                indexTextContent = 0;
-                textLetterContent.textContent = '';
+                const container = document.querySelector('.contentLetter');
+                if (!container) return;
+
                 clearTimeout(timoutTextLetterContent);
+
+                blockIndex = 0;
+                charIndex = 0;
+
+                const blocks = getLetterContent();
+                buildLetterSkeleton(container, blocks);
+
                 textCharLetterContent();
             }
+
 
             // Hàm hiển thị phong thư
             function showEnvelope() {
